@@ -30,6 +30,12 @@ button.primary{background:#9b6b20;border-color:#d6a64e}button:active{transform:s
 <body>
 <header><h1>Genos-style Music Studio</h1><p>แอปทดลองเล่นดนตรีหลายเสียง • ทำงานในเบราว์เซอร์ • ไม่ใช่ซอฟต์แวร์ Yamaha อย่างเป็นทางการ</p></header>
 <main>
+<section class="panel" id="viewTools" style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="fullBtn" class="primary">⛶ เต็มจอ</button>
+<button id="rotateBtn">↔ แนวนอน</button>
+<button id="hideBtn">ซ่อนแถบควบคุม</button>
+<button id="swapBtn">⇄ สลับเสียง</button>
+</section>
 <section class="panel">
  <div class="controls">
   <div class="control"><label for="voice">เสียงเครื่องดนตรี</label><select id="voice">
@@ -41,6 +47,11 @@ button.primary{background:#9b6b20;border-color:#d6a64e}button:active{transform:s
  </div>
  <p class="small">แตะปุ่มคีย์เพื่อเล่นเสียง • กดค้างเพื่อให้เสียงดังต่อเนื่อง • อนุญาตเสียงเมื่อแตะครั้งแรก</p>
  <div class="status" id="status">พร้อมเล่น</div>
+</section>
+<section class="panel" id="quickPanel">
+ <strong>เลือกเสียงด่วน</strong>
+ <div id="quickVoices" class="row" style="margin-top:8px;gap:7px"></div>
+ <div class="row" style="margin-top:8px"><label><input type="checkbox" id="layerToggle"> เปิดเสียงซ้อน</label><select id="layerPick"><option value="strings">Strings</option><option value="piano">Piano</option><option value="organ">Organ</option><option value="synth">Synth</option><option value="flute">Flute</option></select></div>
 </section>
 <section class="panel">
  <div class="row" style="justify-content:space-between"><strong>คีย์บอร์ด 2 อ็อกเทฟ</strong><span class="small">เลื่อนซ้าย–ขวาได้บนมือถือ</span></div>
@@ -91,4 +102,38 @@ $('stop').onclick=()=>{for(const id of [...active.keys()])noteOff(id);$('status'
 function tick(){let c=audio(),o=c.createOscillator(),g=c.createGain();o.frequency.value=metroOn?1000:700;g.gain.setValueAtTime(.18,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.06);o.connect(g);g.connect(master);o.start();o.stop(c.currentTime+.07)}
 $('metro').onclick=()=>{audio();metroOn=!metroOn;if(metroTimer)clearInterval(metroTimer);if(metroOn){tick();metroTimer=setInterval(tick,60000/+$('tempo').value);$('metro').textContent='หยุดเมโทรนอม';$('status').textContent='เมโทรนอมกำลังทำงาน'}else{$('metro').textContent='เริ่มเมโทรนอม';$('status').textContent='พร้อมเล่น'}};
 </script>
+
+<style>
+html,body{min-height:100%;} body{overscroll-behavior:none}
+#viewTools button{flex:1;min-width:115px;min-height:52px;font-size:15px}
+#quickVoices button{min-height:48px;padding:10px 14px;font-size:14px}
+#quickVoices button.active{background:#9b6b20;border-color:#eabf62}
+.keys{height:clamp(210px,42vh,360px)!important}
+.key{width:clamp(45px,7vw,68px)!important;font-size:14px!important}
+.key.black{width:clamp(29px,4.4vw,42px)!important}
+body.fullscreen header{display:none} body.fullscreen main{max-width:none;padding:6px;gap:7px}
+body.fullscreen .keys{height:clamp(230px,55vh,430px)!important}
+body.landscape main{max-width:none}
+@media(orientation:landscape) and (max-height:560px){header{display:none}main{padding:5px;gap:5px}.panel{padding:8px}.keys{height:48vh!important}#viewTools button{min-height:42px;padding:7px}}
+.hidden-panel{display:none!important}
+</style>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const voiceNames=[['piano','เปียโน'],['organ','ออร์แกน'],['guitar','กีตาร์'],['bass','เบส'],['strings','เครื่องสาย'],['flute','ฟลุต'],['sax','แซกโซโฟน'],['synth','ซินธ์'],['marimba','มาริมบา']];
+ const voice=$('voice'); if(!voice)return;
+ const quick=$('quickVoices');
+ voiceNames.forEach(([v,n])=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>{voice.value=v;mark()};quick.appendChild(b)});
+ function mark(){[...quick.children].forEach((b,i)=>b.classList.toggle('active',voiceNames[i][0]===voice.value))}
+ voice.addEventListener('change',mark);mark();
+ $('fullBtn').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch(e){alert('เบราว์เซอร์ไม่รองรับเต็มจออัตโนมัติ กรุณาใช้เมนูเบราว์เซอร์')}};
+ document.addEventListener('fullscreenchange',()=>document.body.classList.toggle('fullscreen',!!document.fullscreenElement));
+ $('rotateBtn').onclick=async()=>{try{await screen.orientation.lock('landscape');document.body.classList.add('landscape')}catch(e){alert('กรุณาหมุนโทรศัพท์เป็นแนวนอน ระบบจะขยายคีย์บอร์ดให้อัตโนมัติ')}};
+ let hidden=false;$('hideBtn').onclick=()=>{hidden=!hidden;['quickPanel'].forEach(id=>$(id).classList.toggle('hidden-panel',hidden));$('hideBtn').textContent=hidden?'แสดงแถบควบคุม':'ซ่อนแถบควบคุม'};
+ $('layerToggle').onchange=()=>{$('layer').checked=$('layerToggle').checked};
+ $('layerPick').onchange=()=>{$('layerVoice').value=$('layerPick').value};
+ $('swapBtn').onclick=()=>{let a=voice.value;voice.value=$('layerVoice').value;$('layerVoice').value=a;$('layerPick').value=$('layerVoice').value;$('layer').checked=true;$('layerToggle').checked=true;mark()};
+})();
+</script>
+
 </body></html>
